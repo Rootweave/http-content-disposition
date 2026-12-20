@@ -10,6 +10,8 @@ plus safe file name extraction for code that saves downloads to disk.
   control and bidi characters, Windows device names and reserved characters.
 - A strict mode that follows the RFCs, and a documented lenient mode for the
   sloppy headers real servers send.
+- `download_filename()` picks the name a browser would: the header, else the
+  URL path, plus an extension from the Content-Type when the name lacks one.
 - `build()` for servers: ASCII fallback plus `filename*`, never injectable.
 - No dependencies, fully typed, Python 3.11 to 3.15.
 
@@ -48,6 +50,20 @@ component otherwise:
 '_CON.txt'
 >>> get_filename('attachment; filename="invoice\u202egpj.exe"')  # right-to-left override
 'invoicegpj.exe'
+
+```
+
+Choose the name to save a download under, with the same fallbacks a browser
+uses when the header is missing or useless:
+
+```python
+>>> from http_content_disposition import download_filename
+>>> download_filename("https://example.com/files/Q3%20report.pdf?sig=abc")
+'Q3 report.pdf'
+>>> download_filename("https://example.com/get?id=7", 'attachment; filename="data.csv"')
+'data.csv'
+>>> download_filename("https://example.com/export", content_type="application/pdf")
+'export.pdf'
 
 ```
 
@@ -149,6 +165,19 @@ Windows, macOS and Linux, or returns `None` if nothing usable is left:
 
 It does not check whether a file of that name already exists, and it cannot
 know about every file system's rules (case-insensitivity, network shares).
+
+### `download_filename(url=None, content_disposition=None, *, content_type=None, default="download", strict=True) -> str`
+
+Returns a safe file name for a download. Candidates, in order: the file name
+from `content_disposition`; the last segment of the URL path,
+percent-decoded as UTF-8 with `/` and `\` inside it replaced by `_` (query,
+fragment, and `data:` or `blob:` URLs are ignored); `default`. The first one
+that `safe_filename()` leaves non-empty wins. If it has no extension and
+`content_type` is a common type, the matching extension is appended (from a
+fixed table, `http_content_disposition._download.EXTENSIONS`, so the result
+does not depend on the Python version or the system's MIME database).
+Extensions of executables and scripts (`.exe`, `.js`, `.sh`, ...) are never
+added. `default` must itself be a safe file name.
 
 ### `build(filename=None, *, type="attachment", fallback=True, params=None) -> str`
 

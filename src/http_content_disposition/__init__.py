@@ -14,6 +14,7 @@ from __future__ import annotations
 from typing import TypeVar, overload
 
 from ._build import build
+from ._download import download_filename
 from ._parse import ContentDisposition, ContentDispositionError, parse
 from ._sanitize import safe_filename
 
@@ -21,12 +22,13 @@ __all__ = [
     "ContentDisposition",
     "ContentDispositionError",
     "build",
+    "download_filename",
     "get_filename",
     "parse",
     "safe_filename",
 ]
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 _T = TypeVar("_T")
 

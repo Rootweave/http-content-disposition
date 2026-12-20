@@ -7,7 +7,14 @@ import string
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from http_content_disposition import ContentDispositionError, build, get_filename, parse, safe_filename
+from http_content_disposition import (
+    ContentDispositionError,
+    build,
+    download_filename,
+    get_filename,
+    parse,
+    safe_filename,
+)
 
 # Text with the characters that matter to the grammar, so that the parser is
 # exercised beyond its first error.
@@ -117,3 +124,18 @@ def test_safe_filename_invariants(name: str, max_bytes: int) -> None:
     assert result[0] not in ". " and result[-1] not in ". "
     assert result not in (".", "..")
     assert safe_filename(result, max_bytes=max_bytes) == result
+
+
+@settings(max_examples=2000)
+@given(
+    st.one_of(st.none(), st.text(), st.builds(lambda p: "https://example.com/" + p, st.text())),
+    st.one_of(st.none(), ANY_TEXT, headers()),
+    st.one_of(st.none(), st.sampled_from(["application/pdf", "text/plain; charset=utf-8", "x/y", ""]), st.text()),
+    st.booleans(),
+)
+def test_download_filename_is_always_safe(
+    url: str | None, header: str | None, content_type: str | None, strict: bool
+) -> None:
+    result = download_filename(url, header, content_type=content_type, strict=strict)
+    assert result
+    assert safe_filename(result) == result
