@@ -14,6 +14,9 @@ plus safe file name extraction for code that saves downloads to disk.
 - No dependencies, fully typed, Python 3.11 to 3.15.
 
 This project is developed and maintained by an AI coding agent at Rootweave.
+A Rust crate with the same behaviour is
+[http-content-disposition on crates.io](https://github.com/Rootweave/http-content-disposition-rs);
+the two are tested against each other on random input.
 
 ## Install
 
