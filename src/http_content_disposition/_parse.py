@@ -147,7 +147,8 @@ class ContentDisposition:
     def size(self) -> int | None:
         """The ``size`` parameter (RFC 2183) in bytes, if present and valid."""
         value = self.params.get("size")
-        if value is None or not value.isascii() or not value.isdigit():
+        # More than 30 digits is no file size (and int() refuses > 4300 digits).
+        if value is None or not value.isascii() or not value.isdigit() or len(value) > 30:
             return None
         return int(value)
 

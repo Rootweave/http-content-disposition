@@ -40,6 +40,9 @@ def test_params() -> None:
         {"filename": "a", "params": {"x*": "x"}},
         {"filename": "a", "params": {"filename": "x"}},
         {"filename": "a", "params": {"Filename*0": "x"}},
+        {"type": "form-data", "params": {"name": "upload", "name*0": "evil"}},
+        {"type": "form-data", "params": {"a*b": "x"}},
+        {"type": "form-data", "params": {"x": "a", "X": "b"}},
         {"filename": "a", "params": {"x": "a\nb"}},
     ],
 )

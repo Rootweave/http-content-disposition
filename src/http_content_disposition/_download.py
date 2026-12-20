@@ -11,10 +11,12 @@ from ._sanitize import safe_filename
 __all__ = ["download_filename"]
 
 # Extensions for common media types. A fixed table rather than the mimetypes
-# module, whose answers differ between Python versions and systems. Types
-# whose files run code when opened (executables, scripts, installers) are
-# left out on purpose: a server must not be able to turn "report" into
-# "report.exe" or "report.js".
+# module, whose answers differ between Python versions and systems. Types the
+# operating system runs as programs (executables, scripts, installers) and the
+# legacy Office formats that carry macros (.doc, .xls, .ppt) are left out on
+# purpose: a server must not be able to turn "report" into "report.exe" or
+# "report.js". Documents that may contain script when opened in a browser
+# (.html, .svg) are included, as browsers name downloads the same way.
 EXTENSIONS: dict[str, str] = {
     "application/pdf": ".pdf",
     "application/zip": ".zip",
@@ -37,9 +39,6 @@ EXTENSIONS: dict[str, str] = {
     "application/epub+zip": ".epub",
     "application/wasm": ".wasm",
     "application/vnd.apache.parquet": ".parquet",
-    "application/msword": ".doc",
-    "application/vnd.ms-excel": ".xls",
-    "application/vnd.ms-powerpoint": ".ppt",
     "application/vnd.openxmlformats-officedocument.wordprocessingml.document": ".docx",
     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": ".xlsx",
     "application/vnd.openxmlformats-officedocument.presentationml.presentation": ".pptx",
@@ -122,7 +121,8 @@ def download_filename(
     The first candidate that :func:`safe_filename` leaves non-empty wins and
     is returned sanitized. If it has no extension and ``content_type`` is one
     of the common types in ``EXTENSIONS``, that extension is appended.
-    Extensions for executables and scripts are never added.
+    Extensions for executables, scripts and macro-capable legacy Office
+    formats are never added.
 
     ``default`` must survive :func:`safe_filename` unchanged; otherwise
     :class:`ValueError` is raised.

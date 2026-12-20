@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import string
+import unicodedata
 
 from hypothesis import given, settings
 from hypothesis import strategies as st
@@ -106,7 +107,7 @@ def test_build_round_trips(name: str, fallback: bool | str, strict: bool) -> Non
 @settings(max_examples=500)
 @given(st.dictionaries(st.from_regex(r"[a-z][a-z0-9-]{0,8}", fullmatch=True), VALID_NAMES, max_size=4))
 def test_build_params_round_trip(params: dict[str, str]) -> None:
-    params = {k: v for k, v in params.items() if not k.startswith("filename")}
+    params = {k: v for k, v in params.items() if k != "filename"}
     result = parse(build("f", type="form-data", params=params))
     assert dict(result.params) == {"filename": "f", **params}
 
@@ -124,6 +125,7 @@ def test_safe_filename_invariants(name: str, max_bytes: int) -> None:
     assert result[0] not in ". " and result[-1] not in ". "
     assert result not in (".", "..")
     assert safe_filename(result, max_bytes=max_bytes) == result
+    assert unicodedata.is_normalized("NFC", result)
 
 
 @settings(max_examples=2000)

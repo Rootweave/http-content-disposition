@@ -46,10 +46,12 @@ def safe_filename(name: str, *, replacement: str = "_", max_bytes: int = 255) ->
         raise ValueError("max_bytes must be positive")
     # Removing characters can join pieces into new forbidden names, so the
     # cheap steps run first and the structural ones after.
-    name = unicodedata.normalize("NFC", name)
     name = re.split(r"[/\\]", name)[-1]
     name = "".join(char for char in name if not _is_removed(char))
     name = "".join(replacement if char in _FORBIDDEN else char for char in name)
+    # After the removals: removing a character can bring a base letter and a
+    # combining mark together.
+    name = unicodedata.normalize("NFC", name)
     name = name.strip(_STRIP)
     if not name:
         return None
@@ -81,6 +83,9 @@ def _cut(text: str, max_bytes: int) -> str:
     or a grapheme made of a base character and combining marks."""
     data = text.encode("utf-8")[:max_bytes]
     cut = data.decode("utf-8", "ignore")
-    while cut and len(cut) < len(text) and unicodedata.combining(text[len(cut)]):
-        cut = cut[:-1]
-    return cut
+    whole = cut
+    while whole and len(whole) < len(text) and unicodedata.combining(text[len(whole)]):
+        whole = whole[:-1]
+    # If backing off to a whole grapheme leaves nothing (a base letter with
+    # hundreds of marks), keep the cut at a character boundary instead.
+    return whole or cut

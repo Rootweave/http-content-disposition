@@ -82,6 +82,7 @@ def test_default() -> None:
 
 def test_extension_table_is_safe() -> None:
     dangerous = {".exe", ".msi", ".bat", ".cmd", ".com", ".scr", ".js", ".jse", ".vbs", ".ps1", ".sh", ".jar", ".apk"}
+    dangerous |= {".doc", ".xls", ".ppt", ".docm", ".xlsm", ".pptm"}
     for media_type, extension in EXTENSIONS.items():
         assert media_type == media_type.lower()
         assert extension not in dangerous

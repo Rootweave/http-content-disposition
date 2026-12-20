@@ -3,6 +3,25 @@
 All notable changes to this project are documented here. The project follows
 [Semantic Versioning](https://semver.org/).
 
+## 0.2.1 - 2026-12-20
+
+Fixes from an independent review:
+
+- `ContentDisposition.size` returned an error instead of `None` for a value
+  of more than 4300 digits; values over 30 digits are now `None`.
+- `build()` accepted parameter names containing `*` (such as `name*0`),
+  which parse back as continuations that override another parameter, and
+  names differing only in case, which strict parsing rejects. Both now raise
+  `ValueError`.
+- `safe_filename()` normalized to NFC before removing invisible characters,
+  so its result could be unnormalized; it now normalizes afterwards.
+- `safe_filename()` could drop the whole stem when shortening a letter
+  followed by hundreds of combining marks; it now keeps a cut at a character
+  boundary in that case.
+- `download_filename()` no longer appends `.doc`, `.xls` or `.ppt` (formats
+  that carry macros); the documentation now says precisely which types are
+  left out.
+
 ## 0.2.0 - 2026-12-20
 
 - `download_filename()`: choose a safe file name for a download from the

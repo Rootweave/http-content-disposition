@@ -176,8 +176,10 @@ that `safe_filename()` leaves non-empty wins. If it has no extension and
 `content_type` is a common type, the matching extension is appended (from a
 fixed table, `http_content_disposition._download.EXTENSIONS`, so the result
 does not depend on the Python version or the system's MIME database).
-Extensions of executables and scripts (`.exe`, `.js`, `.sh`, ...) are never
-added. `default` must itself be a safe file name.
+Extensions of executables and scripts (`.exe`, `.js`, `.sh`, ...) and of
+the macro-capable legacy Office formats (`.doc`, `.xls`, `.ppt`) are never
+added; `.html` and `.svg` are, as browsers do. `default` must itself be a safe
+file name.
 
 ### `build(filename=None, *, type="attachment", fallback=True, params=None) -> str`
 
@@ -185,7 +187,10 @@ Returns a header value. Printable-ASCII names are sent as a quoted
 `filename`. Other names are sent as `filename*` in UTF-8, preceded by an
 ASCII `filename` fallback: accents removed, a few letters transliterated
 (`ß`, `æ`, `ø`, `ł`, ...), anything else replaced with `_`. Pass a string as
-`fallback` to choose it, or `False` to omit it. Control characters raise
+`fallback` to choose it, or `False` to omit it. Names in `params` must be
+tokens without `*` (which would turn them into `filename*`-style or RFC 2231
+continuation parameters) and unique regardless of case; anything else raises
+`ValueError`. Control characters raise
 `ValueError`, so the result can never split a header. The name is used as
 given; `build()` does not strip directories from it.
 

@@ -70,6 +70,21 @@ def test_truncation_never_splits_characters() -> None:
     assert result == "q\u0307"
 
 
+def test_nfc_after_removing_characters() -> None:
+    import unicodedata
+
+    result = safe_filename("e\u200e\u0301.txt")
+    assert result == "\u00e9.txt"
+    assert unicodedata.is_normalized("NFC", result)
+
+
+def test_truncating_a_base_letter_with_many_marks() -> None:
+    result = safe_filename("a" + "\u0301" * 300 + ".txt")
+    assert result is not None and result.startswith("\u00e1") and result.endswith(".txt")
+    assert len(result.encode("utf-8")) <= 255
+    assert safe_filename("a" + "\u0301" * 300) is not None
+
+
 def test_reserved_name_with_tiny_limits() -> None:
     assert safe_filename("CON", max_bytes=1) == "C"
     assert safe_filename("CON", max_bytes=3) == "_CO"

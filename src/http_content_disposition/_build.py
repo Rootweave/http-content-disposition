@@ -56,11 +56,17 @@ def build(
                     raise ValueError(f"fallback must be printable ASCII, not {fallback!r}")
                 parts.append(f"filename={_quote(fallback)}")
             parts.append(f"filename*={_ext_value(filename)}")
+    seen = set()
     for name, value in (params or {}).items():
-        if not isinstance(name, str) or not _TOKEN_RE.fullmatch(name) or name.endswith("*"):
-            raise ValueError(f"parameter name must be a token without a trailing '*', not {name!r}")
-        if name.lower() in ("filename", "filename*") or name.lower().startswith("filename*"):
+        # A '*' anywhere would make the name an ext-value or RFC 2231
+        # continuation (name*0), which parses as a different parameter.
+        if not isinstance(name, str) or not _TOKEN_RE.fullmatch(name) or "*" in name:
+            raise ValueError(f"parameter name must be a token without '*', not {name!r}")
+        if name.lower() == "filename":
             raise ValueError("pass the file name as the filename argument")
+        if name.lower() in seen:
+            raise ValueError(f"parameter {name!r} appears more than once (names are case-insensitive)")
+        seen.add(name.lower())
         _check_value(name, value)
         if _is_printable_ascii(value):
             parts.append(f"{name}={_quote(value)}")
