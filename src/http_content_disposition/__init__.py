@@ -28,7 +28,7 @@ __all__ = [
     "safe_filename",
 ]
 
-__version__ = "0.2.1"
+__version__ = "0.2.2"
 
 _T = TypeVar("_T")
 

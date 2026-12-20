@@ -89,6 +89,11 @@ EXTENSIONS: dict[str, str] = {
 _EXTENSION_RE = re.compile(r"\.[A-Za-z0-9]{1,10}")
 # URL schemes whose "path" is not a file name.
 _NO_PATH_SCHEMES = frozenset({"data", "blob", "javascript", "about", "mailto"})
+# WHATWG URL "special" schemes other than file: "\" counts as "/", and any
+# run of slashes after "scheme:" is followed by the host.
+_SPECIAL_SCHEMES = frozenset({"http", "https", "ftp", "ws", "wss"})
+_SCHEME_RE = re.compile(r"[A-Za-z][A-Za-z0-9+.\-]*:")
+_C0_AND_SPACE = "".join(chr(code) for code in range(0x21))
 
 
 def download_filename(
@@ -115,7 +120,10 @@ def download_filename(
     1. the file name in ``content_disposition`` (parsed with ``strict``);
     2. the last segment of the URL path, percent-decoded as UTF-8 (``/`` and
        ``\\`` inside it become ``_``); the query and fragment are ignored,
-       and so are ``data:``, ``blob:`` and similar URLs;
+       and so are ``data:``, ``blob:`` and similar URLs. As in browsers
+       (WHATWG URL Standard), ``\\`` counts as ``/`` in http(s), ws(s), ftp
+       and file URLs and in relative references, any slashes after
+       ``https:`` precede the host, and tabs and newlines are removed;
     3. ``default``.
 
     The first candidate that :func:`safe_filename` leaves non-empty wins and
@@ -145,17 +153,40 @@ def download_filename(
 
 
 def _name_from_url(url: str) -> str | None:
-    try:
-        parts = urllib.parse.urlsplit(url)
-    except ValueError:
-        return None
-    if parts.scheme.lower() in _NO_PATH_SCHEMES:
-        return None
-    segment = parts.path.rsplit("/", 1)[-1]
+    """The last path segment of a URL, following the WHATWG URL Standard where
+    it matters for that segment."""
+    url = url.strip(_C0_AND_SPACE).replace("\t", "").replace("\n", "").replace("\r", "")
+    url = re.split(r"[?#]", url, maxsplit=1)[0]
+    scheme_match = _SCHEME_RE.match(url)
+    if scheme_match is None:
+        # A relative reference; browsers resolve it against an http(s) page.
+        path = _after_authority(url.replace("\\", "/"))
+    else:
+        scheme = scheme_match.group()[:-1].lower()
+        rest = url[scheme_match.end() :]
+        if scheme in _NO_PATH_SCHEMES:
+            return None
+        if scheme in _SPECIAL_SCHEMES:
+            rest = rest.replace("\\", "/").lstrip("/")
+            slash = rest.find("/")
+            path = "" if slash == -1 else rest[slash:]
+        elif scheme == "file":
+            path = _after_authority(rest.replace("\\", "/"))
+        else:
+            path = _after_authority(rest)
+    segment = path.rsplit("/", 1)[-1]
     if not segment:
         return None
     decoded = urllib.parse.unquote(segment, encoding="utf-8", errors="replace")
     return safe_filename(decoded.replace("/", "_").replace("\\", "_"))
+
+
+def _after_authority(reference: str) -> str:
+    """Drop a leading "//authority" from a reference."""
+    if not reference.startswith("//"):
+        return reference
+    slash = reference.find("/", 2)
+    return "" if slash == -1 else reference[slash:]
 
 
 def _add_extension(name: str, content_type: str | bytes | None) -> str:

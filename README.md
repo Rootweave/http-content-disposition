@@ -138,7 +138,8 @@ and RFC 8187 specify.
 | Invalid bytes in `filename*` | `attachment; filename*=UTF-8''%FF.txt` | `�.txt` |
 | UTF-8 sent raw and decoded as ISO-8859-1 | `attachment; filename="Ã¤.txt"` | `ä.txt` |
 
-Parameters whose value contains control characters are skipped. The
+Parameters whose value contains C0 control characters (other than tab) or
+DEL are skipped. The
 disposition type must still be a token in lenient mode; a header like
 `filename=a.txt` is rejected in both modes.
 
@@ -171,7 +172,9 @@ know about every file system's rules (case-insensitivity, network shares).
 Returns a safe file name for a download. Candidates, in order: the file name
 from `content_disposition`; the last segment of the URL path,
 percent-decoded as UTF-8 with `/` and `\` inside it replaced by `_` (query,
-fragment, and `data:` or `blob:` URLs are ignored); `default`. The first one
+fragment, and `data:` or `blob:` URLs are ignored; as in browsers, `\` counts
+as `/` in http(s), ws(s), ftp and file URLs and relative references, and
+`https:\\host\x.pdf` yields `x.pdf`); `default`. The first one
 that `safe_filename()` leaves non-empty wins. If it has no extension and
 `content_type` is a common type, the matching extension is appended (from a
 fixed table, `http_content_disposition._download.EXTENSIONS`, so the result
@@ -206,7 +209,7 @@ with Python 3.13.
 
 | Library | Version | Valid: correct file name | Invalid: rejected | Dependencies |
 |---|---|---:|---:|---|
-| http-content-disposition | 0.1.0 | 60/60 | 27/27 | none |
+| http-content-disposition | 0.2.2 | 60/60 | 27/27 | none |
 | aiohttp (`multipart.parse_content_disposition`) | 3.14.5 | 57/60 | 27/27 | aiohttp |
 | pyrfc6266 | 1.0.2 | 52/60 | 26/27 | pyparsing |
 | werkzeug (`http.parse_options_header`) | 3.1.9 | 46/60 | 10/27 | werkzeug |
