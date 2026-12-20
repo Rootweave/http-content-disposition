@@ -53,6 +53,26 @@ component otherwise:
 
 ```
 
+A complete download with httpx (requests and aiohttp work the same way:
+pass the final URL and the two header values):
+
+```python
+import httpx
+from pathlib import Path
+from http_content_disposition import download_filename
+
+with httpx.stream("GET", url, follow_redirects=True) as response:
+    name = download_filename(
+        str(response.url),
+        response.headers.get("Content-Disposition"),
+        content_type=response.headers.get("Content-Type"),
+    )
+    target = Path("downloads") / name  # always a single, safe path component
+    with target.open("xb") as file:  # "x": never overwrite an existing file
+        for chunk in response.iter_bytes():
+            file.write(chunk)
+```
+
 Choose the name to save a download under, with the same fallbacks a browser
 uses when the header is missing or useless:
 
