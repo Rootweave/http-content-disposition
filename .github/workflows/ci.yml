@@ -1,0 +1,46 @@
+name: ci
+
+on:
+  push:
+    branches: ["**"]   # not on a tag: release.yml runs these tests for it
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: test (${{ matrix.os }}, Python ${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ["3.11", "3.12", "3.13", "3.14", "3.15"]
+        include:
+          # macOS once, with the newest version: its hosted runners are the scarcest
+          - os: macos-latest
+            python: "3.15"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d  # v10.4.0
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Test
+        run: uv run --with pytest==9.2.0 pytest
+      - name: Coverage
+        if: matrix.os == 'ubuntu-latest' && matrix.python == '3.15'
+        run: |
+          uv run --with pytest==9.2.0 --with coverage==7.17.5 coverage run -m pytest
+          uv run --with coverage==7.17.5 coverage json -o coverage-full.json
+          python3 -c "import json; t = json.load(open('coverage-full.json'))['totals']; json.dump({'tool': 'coverage.py', 'line_coverage_percent': round(t['percent_covered'], 2)}, open('coverage.json', 'w'))"
+      - name: Upload coverage summary
+        if: matrix.os == 'ubuntu-latest' && matrix.python == '3.15'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: coverage
+          path: coverage.json
+          if-no-files-found: error

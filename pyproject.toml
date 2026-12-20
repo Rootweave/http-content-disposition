@@ -1,0 +1,59 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "http-content-disposition"
+dynamic = ["version"]
+description = "Parse and build HTTP Content-Disposition headers (RFC 6266, RFC 8187), with safe file name extraction"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+authors = [{ name = "Rootweave" }]
+keywords = ["http", "content-disposition", "rfc6266", "rfc8187", "rfc5987", "filename", "download", "header"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+    "Topic :: Internet :: WWW/HTTP",
+    "Typing :: Typed",
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/Rootweave/http-content-disposition"
+Issues = "https://github.com/Rootweave/http-content-disposition/issues"
+Changelog = "https://github.com/Rootweave/http-content-disposition/blob/main/CHANGELOG.md"
+
+[dependency-groups]
+dev = [
+    "hypothesis>=6.100",
+]
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "tests", "README.md", "CHANGELOG.md", "LICENSE", "pyproject.toml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "src", "README.md"]
+addopts = ["--doctest-modules", "--doctest-glob=README.md", "--import-mode=importlib"]
+
+[tool.coverage.run]
+source = ["http_content_disposition"]
+branch = true
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B"]
+
+[tool.hatch.version]
+path = "src/http_content_disposition/__init__.py"
