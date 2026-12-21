@@ -28,7 +28,7 @@ jobs:
         python: ["3.11", "3.12", "3.13", "3.14", "3.15"]
         # macOS once, on the weekly schedule and on manual runs only: GitHub's hosted macOS runners are
         # often not acquired (capacity constraints), which cancelled the job and failed every push.
-        include: ${{ fromJSON((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && inputs.macos != 'no' && '[{"os":"macos-latest","python":"3.15"}]' || '[]') }}
+        include: ${{ fromJSON((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && inputs.macos != 'no' && '[{"os":"macos-15-intel","python":"3.15"}]' || '[]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
